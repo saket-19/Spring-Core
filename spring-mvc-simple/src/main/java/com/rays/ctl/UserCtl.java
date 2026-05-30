@@ -20,20 +20,42 @@ import com.rays.form.UserForm;
 import com.rays.service.UserService;
 
 @Controller
-@RequestMapping(value = "user")
+@RequestMapping("/ctl/User")
 public class UserCtl {
 
 	@Autowired
 	UserService service;
 
-	@GetMapping
-	public String display(@ModelAttribute("form") UserForm form) {
-		return "UserView"; // return prefix
+	@ModelAttribute("form")
+	public void preload(Model model) {
+		List list = service.search(null, 0, 0);
+		model.addAttribute("userList", list);
 	}
 
+	@GetMapping
+	public String display(@RequestParam(required = false) Long id,
+	        @ModelAttribute("form") UserForm form,
+	        Model model) {
+	    if (id != null && id > 0) {
+
+	        UserDTO dto = service.findByPk(id);
+
+	        form.setId(dto.getId());
+	        form.setFirstName(dto.getFirstName());
+	        form.setLastName(dto.getLastName());
+	        form.setLogin(dto.getLogin());
+	        form.setPassword(dto.getPassword());
+	        form.setDob(dto.getDob().toString()); // format if needed
+	        form.setAddress(dto.getAddress());
+
+			
+	    }
+
+	    return "UserView";
+	}
 	@PostMapping
-	public String save(@ModelAttribute("form") @Valid UserForm form, BindingResult bindingResult, Model model)
-			throws Exception {
+	public String save(@ModelAttribute("form") @Valid UserForm form,
+			BindingResult bindingResult, Model model) throws Exception {
 
 		if (bindingResult.hasErrors()) {
 			return "UserView";
@@ -43,6 +65,7 @@ public class UserCtl {
 
 		UserDTO dto = new UserDTO();
 
+		dto.setId(form.getId());
 		dto.setFirstName(form.getFirstName());
 		dto.setLastName(form.getLastName());
 		dto.setLogin(form.getLogin());
@@ -50,11 +73,18 @@ public class UserCtl {
 		dto.setDob(sdf.parse(form.getDob()));
 		dto.setAddress(form.getAddress());
 
-		service.add(dto);
-		model.addAttribute("msg", "user saved successfully successfully");
+		if (form.getId() > 0) {
+
+			service.update(dto);
+			model.addAttribute("success", "User Updated Successfully..!!");
+
+		} else {
+
+			service.add(dto);
+			model.addAttribute("success", "User Added Successfully..!!");
+		}
 
 		return "UserView";
-
 	}
 
 	@GetMapping("/search")
